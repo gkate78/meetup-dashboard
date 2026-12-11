@@ -1597,6 +1597,13 @@ def get_dashboard_data(urlname):
         }
 
 
+def _render_feedback_sign_out():
+    email = st.user.to_dict().get("email")
+    st.caption(f"Signed in as {email}." if email else "Signed in with Google.")
+    if st.button("Sign out", key="feedback_sign_out"):
+        st.logout()
+
+
 def render_feedback_submission(feedback_df, df_up, df_past):
     event_list = df_past.copy()
     event_list = event_list.dropna(subset=["Event ID", "Event Title"]).copy()
@@ -1629,11 +1636,16 @@ def render_feedback_submission(feedback_df, df_up, df_past):
         if rater is None:
             if st.user.to_dict().get("is_logged_in"):
                 st.warning("Your sign-in did not provide an account ID, so ratings can't be saved.")
+                _render_feedback_sign_out()
                 return
             st.caption("Sign in with Google to rate events. Each person can rate an event once.")
             if st.button("Sign in with Google to rate", key="feedback_sign_in"):
                 st.login()
             return
+
+        # Moderator sign-out lives in the sidebar, which may be in password mode,
+        # so attendees get their own way to sign out here.
+        _render_feedback_sign_out()
 
         already_rated = rated_event_ids(feedback_df, rater)
         open_events = [event_id for event_id in event_map if event_id not in already_rated]
